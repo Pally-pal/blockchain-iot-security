@@ -1,145 +1,94 @@
 # IoT Blockchain Security System
 
-## Project Overview
-
-This project implements an intelligent blockchain-based security system for Internet of Things (IoT) data. It provides cryptographic hashing, immutable blockchain storage, and comprehensive audit trails for IoT sensor data.
+An IoT data-integrity and audit prototype: it hashes sensor payloads, records the hash and basic metadata in a blockchain registry, and provides a REST API and dashboard for registration, verification, and audit. The current implementation is a prototype, not a production security or consent system. It is being explored as a foundation for a future community-controlled consent layer; that future direction is not implemented today.
 
 **Author:** Oyelade Paul Oluwafemi  
 **Institution:** Osun State University, Osogbo
 
----
+> **Privacy warning:** Do not upload personal or health data to this repository or to a public testnet. Public-testnet transactions and their metadata are permanent and publicly visible.
 
-## Key Features
+## What the prototype does
 
-✅ **Data Integrity** - SHA-256 cryptographic hashing  
-✅ **Immutability** - Blockchain-based permanent storage  
-✅ **Auditability** - Complete transparent audit trails  
-✅ **Decentralization** - No single point of failure  
-✅ **REST API** - Easy integration with IoT systems  
-✅ **Web Dashboard** - User-friendly interface  
+- Computes SHA-256 hashes of IoT sensor payloads.
+- Registers a hash with a device ID on the `IoTDataRegistry` smart contract.
+- Checks whether a payload's hash has a matching registered record.
+- Exposes API endpoints and a web dashboard for registration, verification, health, statistics, and audit views.
+- Includes an anomaly-detection component; its predictions are experimental and are not a guarantee of safety or accuracy.
 
----
+### What is stored on-chain and off-chain
 
-## System Architecture
+The registration flow sends the **data hash** and **device ID** to the contract. The contract also records the registering wallet address and block timestamp. The raw sensor payload is not written to the contract. During a request, the API receives the raw payload to calculate its hash; dataset files and generated local processing/results files may also contain raw readings. Keep those files on systems you control, and do not commit sensitive data. This prototype does not implement IPFS or another durable off-chain data store.
 
-### Components
+## Sepolia deployment evidence
 
-1. **Smart Contract (IoTDataRegistry.sol)**
-   - Solidity contract deployed on Ethereum
-   - Manages data registration and verification
-   - Handles audit logs
+The repository's `contract_info.json` identifies this contract address:
 
-2. **Blockchain Client (blockchain_client.py)**
-   - Web3.py integration
-   - Contract interaction
-   - Data registration and verification
+- **Contract:** [`0x445c32637ae8B50907D62B5a99480140f78f53B7`](https://sepolia.etherscan.io/address/0x445c32637ae8B50907D62B5a99480140f78f53B7)
+- **Network:** Sepolia (the Hardhat configuration declares a `sepolia` network)
+- **Deployment date:** Not recorded in the repository.
+- **Deployment configuration:** Hardhat, Solidity `0.8.0`; the Sepolia RPC URL and signing key are loaded from `ALCHEMY_URL` and `PRIVATE_KEY` environment variables. Secret values must remain private.
+- **Transaction evidence:** No verifiable Sepolia deployment or registration transaction hash was found in the repository, so this README does not invent or label a transaction as Sepolia evidence. Use the [contract's Sepolia transaction list](https://sepolia.etherscan.io/address/0x445c32637ae8B50907D62B5a99480140f78f53B7#transactions) to inspect activity. Add one or two direct transaction links and the actual deployment/test date after confirming them in Etherscan.
 
-3. **Security System (iot_security_system.py)**
-   - Crypto hashing utilities
-   - Data preprocessing
-   - Blockchain integration
+The contract address comes from the repository's contract-info artifact; confirm its network and deployed bytecode on Etherscan before relying on it. The checked-in application configuration has local-Ganache defaults and is not, by itself, proof that the running API is connected to Sepolia.
 
-4. **REST API Server (api_server_complete.py)**
-   - Flask-based REST API
-   - Health checks
-   - Data registration and verification endpoints
+## Dataset
 
-5. **Frontend (frontend/)**
-   - HTML/CSS/JavaScript dashboard
-   - Real-time system monitoring
-   - Data registration interface
+Testing and anomaly-detection development refer to Kaggle's [Environmental Sensor Telemetry Data (132k)](https://www.kaggle.com/datasets/garystafford/environmental-sensor-data-132k), a public environmental/IoT sensor readings dataset (AWS sensor readings). It contains sensor telemetry rather than personal or health records; device identifiers may appear in the data. The repository currently includes a `sensor_data.csv` file, so check that file against the dataset's current Kaggle licence and terms before redistributing it. If redistribution is not permitted, remove the copy from the repository and keep only the Kaggle link and instructions for obtaining it. Do not upload personal or health data to this repo or to a public testnet.
 
----
+## Run locally
 
-## Prerequisites
+### Requirements
 
-- **Node.js 14+** - For smart contract development
-- **Python 3.9+** - For backend services
-- **Ganache CLI** - Local Ethereum blockchain
-- **Git** - Version control
+- Python 3.9+
+- Node.js and npm
+- Ganache CLI for local development, or a separately configured supported RPC endpoint
 
----
-
-## Installation
-
-### 1. Clone and Setup
+### Install
 
 ```bash
+git clone https://github.com/Pally-pal/blockchain-iot-security.git
 cd blockchain-iot-security
-python -m venv blockchain_env
-# On Windows:
-blockchain_env\Scripts\activate
-# On macOS/Linux:
-source blockchain_env/bin/activate
-```
-
-### 2. Install Python Dependencies
-
-```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-### 3. Install Node Dependencies
-
-```bash
 npm install
 ```
 
----
+Create a local `.env` file only if your setup needs environment configuration. Never commit it, private keys, RPC provider URLs containing API keys, or other credentials. The repository's `.gitignore` already excludes `.env` files. `.env.template` is a template and should contain no secret values.
 
-## Running the System
+### Local Ganache development
 
-### Step 1: Start Ganache (Local Blockchain)
+Start Ganache in one terminal:
 
 ```bash
 ganache-cli --port 8545 --networkId 1337 --accounts 10
 ```
 
-Keep this terminal open. You should see 10 Ethereum accounts with 100 ETH each.
-
-### Step 2: Deploy Smart Contract
-
-In a new terminal:
-
-```bash
-npx hardhat run scripts/deploy.js --network localhost
-```
-
-This creates `contract_info.json` with the deployed contract address.
-
-### Step 3: Start API Server
+Deploy to the configured local network using the project's deployment instructions and ensure the generated contract info is available to the backend. Then start the API:
 
 ```bash
 python src/api_server_complete.py
 ```
 
-The API will be available at `http://localhost:5000`
+The API defaults to `http://localhost:5000`. The frontend can be served separately from `frontend/` (for example with `python -m http.server 8000`) and opened at `http://localhost:8000`.
 
-### Step 4: Start Frontend Server
+For Sepolia deployment, configure the Hardhat Sepolia RPC URL and signer through environment variables without placing their values in source control. The current Python client contains separate local-network defaults; configure and verify the backend's RPC, account, and contract settings before using it against a testnet. Test only with non-sensitive sample data and testnet funds.
 
-In another terminal:
+## API overview
 
-```bash
-cd frontend
-python serve.py
-```
+- `GET /api/health` — service and blockchain status
+- `POST /api/register` — accept `device_id` and `sensor_data`, hash the payload, and submit its hash and device ID to the contract
+- `POST /api/verify` — check a payload against registered records
+- `POST /api/hash` — compute a hash without registering it
+- `GET /api/records` — total registered records
+- `GET /api/stats` — system statistics
+- `GET /api/audit` — audit report
 
-The frontend will be available at `http://localhost:8000`
+Example registration request:
 
----
-
-## API Endpoints
-
-### Health Check
-```
-GET /api/health
-```
-
-### Register IoT Data
-```
-POST /api/register
-Content-Type: application/json
-
+```json
 {
   "device_id": "DEVICE_001",
   "sensor_data": {
@@ -149,243 +98,39 @@ Content-Type: application/json
 }
 ```
 
-### Verify Data Integrity
-```
-POST /api/verify
-Content-Type: application/json
+## Known limitations
 
-{
-  "sensor_data": {
-    "temperature": 25.5,
-    "humidity": 60.2
-  }
-}
-```
+- Supports local Ganache development; Hardhat also declares a Sepolia deployment network, but the Python application configuration has local defaults and needs explicit setup and verification before testnet use.
+- Uses a single configured account for blockchain transactions.
+- The API has no user authentication or role-based access control. The smart contract's `registerData` function is public; this is not an RBAC implementation.
+- Raw payloads are processed by the API and may exist in local dataset or generated result files; there is no managed off-chain storage service.
+- The prototype uses a public sensor dataset and is not connected to a production real-time IoT stream.
+- No documented Sepolia test counts or measured success rate are claimed here.
+- The live demo is listed at [blockchain-iot-security-1.onrender.com](https://blockchain-iot-security-1.onrender.com); availability can depend on the hosting service and its current configuration.
 
-### Generate Hash
-```
-POST /api/hash
-Content-Type: application/json
+## Roadmap (planned, not yet implemented)
 
-{
-  "data": {
-    "key": "value"
-  }
-}
-```
+Extending this audit prototype into a community-controlled consent layer for mental health data: give, change and withdraw consent; visible access logs; community-governed access requests. Personal records stay off-chain, and only hashes and consent records go on-chain. Tested so far on Sepolia with a public IoT sensor dataset only.
 
-### Get Total Records
-```
-GET /api/records
-```
+The consent-layer capabilities in this roadmap are planned work, not features of the current application. The Sepolia/testing statement should be read alongside the deployment evidence above: the repository does not currently record direct Sepolia transaction hashes, a deployment date, or a test-upload count.
 
-### Get Statistics
-```
-GET /api/stats
-```
+## Further work
 
-### Get Audit Report
-```
-GET /api/audit
-```
+- Add authentication and authorization only after a threat model and security review.
+- Add real-time IoT ingestion and additional verified networks.
+- Evaluate the anomaly detector with documented data splits and results.
+- Consider a privacy-conscious off-chain storage design; IPFS is not implemented.
+- Improve performance, monitoring, and deployment documentation.
 
----
-
-## Configuration
-
-Edit `src/config.py` to customize:
-
-- **GANACHE_URL** - Blockchain endpoint (default: http://127.0.0.1:8545)
-- **API_HOST** - API server host (default: 0.0.0.0)
-- **API_PORT** - API server port (default: 5000)
-- **GAS_LIMIT** - Ethereum gas limit for transactions
-- **BATCH_SIZE** - Records to process in each batch
-
----
-
-## Project Structure
-
-```
-blockchain-iot-security/
-├── contracts/              # Smart contract source
-│   └── IoTDataRegistry.sol
-├── scripts/               # Deployment scripts
-│   └── deploy.js
-├── src/                   # Python backend
-│   ├── api_server_complete.py
-│   ├── blockchain_client.py
-│   ├── config.py
-│   ├── crypto_utils.py
-│   ├── iot_security_system.py
-│   └── data_preprocessing.py
-├── frontend/              # Web dashboard
-│   ├── index.html
-│   ├── app.js
-│   ├── styles.css
-│   └── serve.py
-├── data/                  # Sample data
-│   ├── sample_iot_data.csv
-│   └── processed_iot_data.csv
-├── artifacts/             # Compiled contracts
-├── hardhat.config.js      # Hardhat configuration
-├── package.json           # Node dependencies
-└── requirements.txt       # Python dependencies
-```
-
----
-
-## Usage Examples
-
-### Example 1: Register Sensor Data
-
-```python
-import requests
-import json
-
-data = {
-    "device_id": "SENSOR_001",
-    "sensor_data": {
-        "temperature": 23.5,
-        "humidity": 55.2,
-        "pressure": 1013.25
-    }
-}
-
-response = requests.post(
-    'http://localhost:5000/api/register',
-    json=data
-)
-
-result = response.json()
-print(f"Data Hash: {result['data_hash']}")
-print(f"Transaction Hash: {result['tx_hash']}")
-```
-
-### Example 2: Verify Data Integrity
-
-```python
-import requests
-
-data = {
-    "sensor_data": {
-        "temperature": 23.5,
-        "humidity": 55.2,
-        "pressure": 1013.25
-    }
-}
-
-response = requests.post(
-    'http://localhost:5000/api/verify',
-    json=data
-)
-
-result = response.json()
-if result['integrity_verified']:
-    print("Data integrity confirmed!")
-else:
-    print("Data has been tampered with!")
-```
-
----
-
-## Troubleshooting
-
-### Issue: "Failed to connect to blockchain"
-- Ensure Ganache is running on port 8545
-- Check that the URL in config.py matches your Ganache setup
-
-### Issue: "Contract info not found"
-- Run the deployment script: `npx hardhat run scripts/deploy.js --network localhost`
-- Verify `contract_info.json` is created in the project root
-
-### Issue: "Account balance is 0 ETH"
-- This occurs if using a different account than Ganache's default
-- Use the default first account from Ganache
-- Or transfer ETH from a funded account
-
-### Issue: "API not responding"
-- Check that Flask server is running: `python src/api_server_complete.py`
-- Verify port 5000 is not in use: `netstat -an | findstr :5000`
-
-### Issue: "Frontend shows 'System Error'"
-- Ensure API server is running on port 5000
-- Check browser console for specific errors
-- Verify API URL in Settings (default: http://localhost:5000)
-
----
-
-## Testing
-
-### Run Unit Tests
+## Development and tests
 
 ```bash
 pytest tests/ -v
-```
-
-### Test API Endpoints
-
-```bash
 python src/api_test_script.py
 ```
 
-### Process Sample Data
-
-```bash
-python src/iot_security_system.py
-```
-
----
-
-## System Information
-
-**Contract Address:** See `contract_info.json`  
-**Network:** Ganache (http://127.0.0.1:8545)  
-**Port:** 5000 (API), 8000 (Frontend)  
-**Solidity Version:** 0.8.0  
-**Python Version:** 3.9+  
-
----
-
-## Known Limitations
-
-⚠️ **Ganache-only:** Currently configured for local Ganache network only
-⚠️ **Single Account:** Uses single Ethereum account for all transactions
-⚠️ **No Authentication:** API has no user authentication
-⚠️ **Test Data:** Uses sample CSV files, not real-time IoT streams
-
----
-
-## Future Enhancements
-
-- [ ] Multi-user authentication and authorization
-- [ ] Real-time IoT data streaming
-- [ ] Multiple blockchain network support
-- [ ] Advanced analytics dashboard
-- [ ] Machine learning anomaly detection
-- [ ] Distributed storage (IPFS)
-- [ ] Mobile app interface
-- [ ] Performance optimization
-
----
-
-## References
-
-- [Ethereum Documentation](https://ethereum.org/en/developers/)
-- [Solidity Smart Contracts](https://soliditylang.org/)
-- [Web3.py Documentation](https://web3py.readthedocs.io/)
-- [Flask REST API](https://flask.palletsprojects.com/)
-- [Hardhat Framework](https://hardhat.org/)
-
----
+See the [Ethereum documentation](https://ethereum.org/en/developers/), [Solidity documentation](https://soliditylang.org/), [Web3.py documentation](https://web3py.readthedocs.io/), [Flask documentation](https://flask.palletsprojects.com/), and [Hardhat documentation](https://hardhat.org/).
 
 ## License
 
-This project is part of an academic final year project at Osun State University.
-
----
-
-## Support
-
-For issues or questions, please refer to the documentation or contact the project author.
-
-**Last Updated:** May 7, 2026
+This project is released under the MIT License. See [LICENSE](LICENSE).
