@@ -1,6 +1,6 @@
 # IoT Blockchain Security System
 
-An IoT data-integrity and audit prototype: it hashes sensor payloads, records the hash and basic metadata in a blockchain registry, and provides a REST API and dashboard for registration, verification, and audit. The current implementation is a prototype, not a production security or consent system. It is being explored as a foundation for a future community-controlled consent layer; that future direction is not implemented today.
+An IoT data-integrity and audit prototype: it hashes sensor payloads, records the hash and basic metadata in a blockchain registry, and provides a REST API and dashboard for registration, verification, and audit. The system runs on Ethereum Sepolia for public testnet deployments. The current implementation is a prototype, not a production security or consent system. It is being explored as a foundation for a future community-controlled consent layer; that future direction is not implemented today.
 
 **Author:** Oyelade Paul Oluwafemi  
 **Institution:** Osun State University, Osogbo
@@ -11,6 +11,7 @@ An IoT data-integrity and audit prototype: it hashes sensor payloads, records th
 
 - Computes SHA-256 hashes of IoT sensor payloads.
 - Registers a hash with a device ID on the `IoTDataRegistry` smart contract.
+- Supports Ethereum Sepolia testnet registration and verification through the live API.
 - Checks whether a payload's hash has a matching registered record.
 - Exposes API endpoints and a web dashboard for registration, verification, health, statistics, and audit views.
 - Includes an anomaly-detection component; its predictions are experimental and are not a guarantee of safety or accuracy.
@@ -19,17 +20,22 @@ An IoT data-integrity and audit prototype: it hashes sensor payloads, records th
 
 The registration flow sends the **data hash** and **device ID** to the contract. The contract also records the registering wallet address and block timestamp. The raw sensor payload is not written to the contract. During a request, the API receives the raw payload to calculate its hash; dataset files and generated local processing/results files may also contain raw readings. Keep those files on systems you control, and do not commit sensitive data. This prototype does not implement IPFS or another durable off-chain data store.
 
-## Sepolia deployment evidence
+## Live Deployment on Sepolia Testnet
 
-The repository's `contract_info.json` identifies this contract address:
+The system runs against a real public blockchain, not just a local Ganache network. The `IoTDataRegistry` smart contract is deployed on **Ethereum Sepolia** and is used by the live API at <https://blockchain-iot-security-1.onrender.com>.
 
-- **Contract:** [`0x445c32637ae8B50907D62B5a99480140f78f53B7`](https://sepolia.etherscan.io/address/0x445c32637ae8B50907D62B5a99480140f78f53B7)
-- **Network:** Sepolia (the Hardhat configuration declares a `sepolia` network)
-- **Deployment date:** Not recorded in the repository.
-- **Deployment configuration:** Hardhat, Solidity `0.8.0`; the Sepolia RPC URL and signing key are loaded from `ALCHEMY_URL` and `PRIVATE_KEY` environment variables. Secret values must remain private.
-- **Transaction evidence:** No verifiable Sepolia deployment or registration transaction hash was found in the repository, so this README does not invent or label a transaction as Sepolia evidence. Use the [contract's Sepolia transaction list](https://sepolia.etherscan.io/address/0x445c32637ae8B50907D62B5a99480140f78f53B7#transactions) to inspect activity. Add one or two direct transaction links and the actual deployment/test date after confirming them in Etherscan.
+| Item | Value |
+|---|---|
+| Network | Ethereum Sepolia testnet (chain ID `11155111`) |
+| Contract address | [`0x445c32637ae8B50907D62B5a99480140f78f53B7`](https://sepolia.etherscan.io/address/0x445c32637ae8B50907D62B5a99480140f78f53B7) |
+| Deployer | [`0x5f9F85547e95C3c24959Ceb4855A5E8C162007D5`](https://sepolia.etherscan.io/address/0x5f9F85547e95C3c24959Ceb4855A5E8C162007D5) |
+| Example transaction | [`0x0b4bffd3…c82097e4`](https://sepolia.etherscan.io/tx/0x0b4bffd37be3413da6daf4621961c5b58440d38edf9258f1891b1c76c82097e4) |
 
-The contract address comes from the repository's contract-info artifact; confirm its network and deployed bytecode on Etherscan before relying on it. The checked-in application configuration has local-Ganache defaults and is not, by itself, proof that the running API is connected to Sepolia.
+Each registered sensor record is hashed with SHA-256 and stored on-chain through `registerData`. Anyone can confirm this on Etherscan.
+
+![Contract transactions on Sepolia Etherscan](docs/sepolia-evidence/contract-transactions.jpg)
+
+Full details, more transaction links and verification steps are in [SEPOLIA_DEPLOYMENT.md](SEPOLIA_DEPLOYMENT.md). Ganache is still supported for local development and testing.
 
 ## Dataset
 
@@ -74,7 +80,7 @@ python src/api_server_complete.py
 
 The API defaults to `http://localhost:5000`. The frontend can be served separately from `frontend/` (for example with `python -m http.server 8000`) and opened at `http://localhost:8000`.
 
-For Sepolia deployment, configure the Hardhat Sepolia RPC URL and signer through environment variables without placing their values in source control. The current Python client contains separate local-network defaults; configure and verify the backend's RPC, account, and contract settings before using it against a testnet. Test only with non-sensitive sample data and testnet funds.
+For Sepolia deployment, configure the Hardhat Sepolia RPC URL and signer through environment variables without placing their values in source control. The current Python client supports RPC and account configuration through environment variables; configure and verify the backend's RPC, account, and contract settings before using it against a testnet. Test only with non-sensitive sample data and testnet funds.
 
 ## API overview
 
@@ -100,19 +106,19 @@ Example registration request:
 
 ## Known limitations
 
-- Supports local Ganache development; Hardhat also declares a Sepolia deployment network, but the Python application configuration has local defaults and needs explicit setup and verification before testnet use.
+- Supports local Ganache development and public Ethereum Sepolia testnet configuration.
 - Uses a single configured account for blockchain transactions.
 - The API has no user authentication or role-based access control. The smart contract's `registerData` function is public; this is not an RBAC implementation.
 - Raw payloads are processed by the API and may exist in local dataset or generated result files; there is no managed off-chain storage service.
 - The prototype uses a public sensor dataset and is not connected to a production real-time IoT stream.
-- No documented Sepolia test counts or measured success rate are claimed here.
+- No measured test success rate is claimed here.
 - The live demo is listed at [blockchain-iot-security-1.onrender.com](https://blockchain-iot-security-1.onrender.com); availability can depend on the hosting service and its current configuration.
 
 ## Roadmap (planned, not yet implemented)
 
 Extending this audit prototype into a community-controlled consent layer for mental health data: give, change and withdraw consent; visible access logs; community-governed access requests. Personal records stay off-chain, and only hashes and consent records go on-chain. Tested so far on Sepolia with a public IoT sensor dataset only.
 
-The consent-layer capabilities in this roadmap are planned work, not features of the current application. The Sepolia/testing statement should be read alongside the deployment evidence above: the repository does not currently record direct Sepolia transaction hashes, a deployment date, or a test-upload count.
+The consent-layer capabilities in this roadmap are planned work, not features of the current application. The Sepolia/testing statement should be read alongside the deployment evidence above: the repository documents the live contract and known registerData transactions.
 
 ## Further work
 
